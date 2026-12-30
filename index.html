@@ -26,7 +26,7 @@
 </style>
 </head>
 <body>
-<div id="hero" title="Tap to change faith"><video src="assets/monk-loop.mp4" autoplay muted loop playsinline></video></div>
+<div id="hero" title="Tap to change faith"><video src="assets/monk-orthodox.mp4" autoplay muted loop playsinline></video></div>
 <div id="monkline"><img id="avatar" src="assets/monk-main.png" alt=""><div><div class="name" id="mname">Your monk</div><div class="sub" id="msub">Choose a religion below</div></div></div>
 <div id="chat"></div>
 <div id="bar"><input id="inp" placeholder="Message the monk…"><button id="go" aria-label="Send">↑</button></div>
@@ -37,15 +37,15 @@ if (heroVideo) { heroVideo.addEventListener('ended', () => { heroVideo.currentTi
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
 const MONKS = {
-  orthodox: { name: "Father Nikon", avatar: "assets/monk-orthodox.png", tint: "", times: "4× daily — morning, midday, Vespers, Compline",
+  orthodox: { name: "Father Nikon", avatar: "assets/monk-orthodox.png", video: "assets/monk-orthodox.mp4", label: "Orthodox monk · prays 4× a day", tint: "", times: "4× daily — morning, midday, Vespers, Compline",
     greet: "Peace be with you. I will pray for you four times a day, and for your health every hour." },
-  muslim: { name: "Sheikh Bilal", avatar: "assets/monk-muslim.png", tint: "hue-rotate(85deg) saturate(1.15)", times: "5× daily — Fajr, Dhuhr, Asr, Maghrib, Isha",
+  muslim: { name: "Sheikh Bilal", avatar: "assets/monk-muslim.png", video: "assets/monk-muslim.mp4", label: "Muslim sheikh · prays 5× a day", tint: "hue-rotate(85deg) saturate(1.15)", times: "5× daily — Fajr, Dhuhr, Asr, Maghrib, Isha",
     greet: "As-salamu alaykum. I will pray for you at the five prayers, and for your health every hour." },
-  jewish: { name: "Rabbi Elior", avatar: "assets/monk-jewish.png", tint: "hue-rotate(175deg) saturate(.75) brightness(1.06)", times: "3× daily — Shacharit, Mincha, Maariv",
+  jewish: { name: "Rabbi Elior", avatar: "assets/monk-jewish.png", video: "assets/monk-jewish.mp4", label: "Jewish rabbi · prays 3× a day", tint: "hue-rotate(175deg) saturate(.75) brightness(1.06)", times: "3× daily — Shacharit, Mincha, Maariv",
     greet: "Shalom. I will pray for you morning, afternoon and evening, and for your health every hour." },
-  buddhist: { name: "Lama Tenzin", avatar: "assets/monk-buddhist.png", tint: "hue-rotate(-32deg) saturate(1.5)", times: "2× daily — morning meditation, evening chanting",
+  buddhist: { name: "Lama Tenzin", avatar: "assets/monk-buddhist.png", video: "assets/monk-buddhist.mp4", label: "Buddhist lama · meditates 2× a day", tint: "hue-rotate(-32deg) saturate(1.5)", times: "2× daily — morning meditation, evening chanting",
     greet: "I will hold you in meditation morning and evening, and in prayer for your health every hour." },
-  hindu: { name: "Swami Ananda", avatar: "assets/monk-hindu.png", tint: "hue-rotate(-58deg) saturate(1.6)", times: "3× daily — Sandhya at dawn, midday, dusk",
+  hindu: { name: "Swami Ananda", avatar: "assets/monk-hindu.png", video: "assets/monk-hindu.mp4", label: "Hindu swami · prays 3× a day", tint: "hue-rotate(-58deg) saturate(1.6)", times: "3× daily — Sandhya at dawn, midday, dusk",
     greet: "Namaste. I will pray for you at the three Sandhya hours, and for your health every hour." }
 };
 let faith = 'orthodox';
@@ -61,14 +61,18 @@ function addUser(text) {
   chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
 }
 const FAITHS = Object.keys(MONKS);
+let customMonkName = '';
+function displayName(k) { return customMonkName || MONKS[k].name; }
 function applyFaith(k, greet, persist = true) {
   faith = k;
   const m = MONKS[k];
   document.getElementById('avatar').src = m.avatar;
-  document.querySelector('#hero video').style.filter = m.tint || '';
-  document.getElementById('mname').textContent = m.name;
-  document.getElementById('msub').textContent = m.times + " · next prayers in the bot chat";
-  if (greet) addMonk(m.greet, m.name.toUpperCase());
+  const hv = document.querySelector('#hero video');
+  hv.style.filter = '';
+  if (!hv.src.endsWith(m.video)) { hv.src = m.video; hv.play().catch(() => {}); }
+  document.getElementById('mname').textContent = displayName(k);
+  document.getElementById('msub').textContent = m.label;
+  if (greet) addMonk(m.greet, displayName(k).toUpperCase());
   if (persist && tg && tg.initData) {
     fetch("https://neuromonks-bot.vibetech-webagent.workers.dev/api/faith", {
       method: "POST",
@@ -91,7 +95,8 @@ if (tg && tg.initData) {
     .then(r => r.json())
     .then(d => {
       if (!d || !d.ok) return;
-      const label = d.religion && MONKS[d.religion] ? MONKS[d.religion].name.toUpperCase() : "YOUR MONK";
+      if (d.monkName) customMonkName = d.monkName;
+      const label = d.religion && MONKS[d.religion] ? displayName(d.religion).toUpperCase() : "YOUR MONK";
       (d.messages || []).forEach(m => { if (m.role === "user") addUser(m.text); else addMonk(m.text, label); });
       if (d.religion && MONKS[d.religion]) {
         applyFaith(d.religion, false, false);
@@ -106,7 +111,7 @@ document.getElementById('go').onclick = async () => {
   const v = document.getElementById('inp').value.trim();
   if (!faith) { addMonk("First choose a religion above — then tell me what to pray for.", "NEUROMONKS"); return; }
   if (v) addUser(v);
-  const monkName = MONKS[faith].name.toUpperCase();
+  const monkName = displayName(faith).toUpperCase();
   if (tg && tg.initData) {
     // Any in-Telegram launch (menu button or keyboard button): post to the
     // bot's Worker API with the signed initData. The Worker validates it,

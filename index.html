@@ -98,6 +98,9 @@ mnameEl.onclick = () => {
     const v = inp.value.trim();
     if (save && v.length >= 2) {
       customMonkName = v;
+if (!tg || !tg.initData) {
+  addMonk("I can't see who you are in this browser. Open me from the @SuperMonkBot chat — the 'Open monk' button — and your name and our whole conversation will be here.", "NEUROMONKS");
+}
       if (tg && tg.initData) {
         fetch("https://neuromonks-bot.vibetech-webagent.workers.dev/api/name", {
           method: "POST", headers: { "Content-Type": "application/json" },
@@ -118,7 +121,7 @@ if (tg && tg.initData) {
   fetch("https://neuromonks-bot.vibetech-webagent.workers.dev/api/state?initData=" + encodeURIComponent(tg.initData))
     .then(r => r.json())
     .then(d => {
-      if (!d || !d.ok) return;
+      if (!d || !d.ok) { addMonk("I could not load our conversation. Close me and reopen from the @SuperMonkBot chat with the 'Open monk' button.", "NEUROMONKS"); return; }
       if (d.monkName) customMonkName = d.monkName;
       const label = d.religion && MONKS[d.religion] ? displayName(d.religion).toUpperCase() : "YOUR MONK";
         else addMonk(m.text, m.sender ? m.sender.toUpperCase() : label);

@@ -118,6 +118,7 @@ document.getElementById('go').onclick = async () => {
       });
       const d = await r.json();
       if (d && d.ok) {
+        if (d.chat) { addMonk(d.chat, monkName); return; }
         addMonk("It is done. I have prayed for you" + (v ? " — “" + v + "”" : "") + " — the prayer is also in our chat, and I will keep praying on schedule.", monkName);
         if (d.prayer) addMonk(d.prayer, monkName);
         return;

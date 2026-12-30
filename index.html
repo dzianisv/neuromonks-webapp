@@ -39,15 +39,15 @@
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
 const MONKS = {
-  orthodox: { name: "Father Nikon", avatar: "assets/monk-orthodox.png", times: "4× daily — morning, midday, Vespers, Compline",
+  orthodox: { name: "Father Nikon", avatar: "assets/monk-orthodox.png", tint: "", times: "4× daily — morning, midday, Vespers, Compline",
     greet: "Peace be with you. I will pray for you four times a day, and for your health every hour." },
-  muslim: { name: "Sheikh Bilal", avatar: "assets/monk-muslim.png", times: "5× daily — Fajr, Dhuhr, Asr, Maghrib, Isha",
+  muslim: { name: "Sheikh Bilal", avatar: "assets/monk-muslim.png", tint: "hue-rotate(85deg) saturate(1.15)", times: "5× daily — Fajr, Dhuhr, Asr, Maghrib, Isha",
     greet: "As-salamu alaykum. I will pray for you at the five prayers, and for your health every hour." },
-  jewish: { name: "Rabbi Elior", avatar: "assets/monk-jewish.png", times: "3× daily — Shacharit, Mincha, Maariv",
+  jewish: { name: "Rabbi Elior", avatar: "assets/monk-jewish.png", tint: "hue-rotate(175deg) saturate(.75) brightness(1.06)", times: "3× daily — Shacharit, Mincha, Maariv",
     greet: "Shalom. I will pray for you morning, afternoon and evening, and for your health every hour." },
-  buddhist: { name: "Lama Tenzin", avatar: "assets/monk-buddhist.png", times: "2× daily — morning meditation, evening chanting",
+  buddhist: { name: "Lama Tenzin", avatar: "assets/monk-buddhist.png", tint: "hue-rotate(-32deg) saturate(1.5)", times: "2× daily — morning meditation, evening chanting",
     greet: "I will hold you in meditation morning and evening, and in prayer for your health every hour." },
-  hindu: { name: "Swami Ananda", avatar: "assets/monk-hindu.png", times: "3× daily — Sandhya at dawn, midday, dusk",
+  hindu: { name: "Swami Ananda", avatar: "assets/monk-hindu.png", tint: "hue-rotate(-58deg) saturate(1.6)", times: "3× daily — Sandhya at dawn, midday, dusk",
     greet: "Namaste. I will pray for you at the three Sandhya hours, and for your health every hour." }
 };
 let faith = null;
@@ -70,12 +70,35 @@ Object.keys(MONKS).forEach(k => {
     document.querySelectorAll('.chip').forEach(c => c.classList.remove('on')); b.classList.add('on');
     const m = MONKS[k];
     document.getElementById('avatar').src = m.avatar;
+    document.querySelector('#hero video').style.filter = m.tint || '';
     document.getElementById('mname').textContent = m.name;
     document.getElementById('msub').textContent = m.times + " · next prayers in the bot chat";
     addMonk(m.greet, m.name.toUpperCase());
   };
   chips.appendChild(b);
 });
+// Shared context: the bot chat and this WebApp read the same history from
+// the Worker (D1). On open, load the state and render the same conversation.
+if (tg && tg.initData) {
+  fetch("https://neuromonks-bot.vibetech-webagent.workers.dev/api/state?initData=" + encodeURIComponent(tg.initData))
+    .then(r => r.json())
+    .then(d => {
+      if (!d || !d.ok) return;
+      const label = d.religion && MONKS[d.religion] ? MONKS[d.religion].name.toUpperCase() : "YOUR MONK";
+      (d.messages || []).forEach(m => { if (m.role === "user") addUser(m.text); else addMonk(m.text, label); });
+      if (d.religion && MONKS[d.religion]) {
+        faith = d.religion;
+        document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.textContent.toLowerCase() === d.religion));
+        const m = MONKS[d.religion];
+        document.getElementById('avatar').src = m.avatar;
+        document.querySelector('#hero video').style.filter = m.tint || '';
+        document.getElementById('mname').textContent = m.name;
+        document.getElementById('msub').textContent = m.times + " · next prayers in the bot chat";
+        if (d.intention) document.getElementById('inp').value = d.intention;
+      }
+    })
+    .catch(() => {});
+}
 const startParam = tg && tg.initDataUnsafe ? (tg.initDataUnsafe.start_param || "") : "";
 if (startParam) addMonk("You arrived through a shared monk link (" + startParam + "). Choose the religion above and write what to pray for.", "NEUROMONKS");
 document.getElementById('go').onclick = async () => {

@@ -83,6 +83,12 @@ document.getElementById('go').onclick = () => {
   if (!faith) { addMonk("First choose a religion above — then tell me what to pray for.", "NEUROMONKS"); return; }
   if (v) addUser(v);
   addMonk("I have taken your intention" + (v ? " — “" + v + "”" : "") + ". The prayers run in my Telegram chat, on schedule. Open it and press Start, and I begin.", MONKS[faith].name.toUpperCase());
+  const payload = JSON.stringify({ faith: faith, intention: v });
+  if (tg && tg.sendData && tg.initData) {
+    // Launched from the bot's keyboard button: sendData delivers this to the bot
+    // as a web_app_data message in the chat — the bot registers it and starts praying.
+    try { tg.sendData(payload); return; } catch (e) { /* fall through */ }
+  }
   const url = "https://t.me/SuperMonkBot";
   if (tg) tg.openTelegramLink(url); else window.open(url, "_blank");
 };

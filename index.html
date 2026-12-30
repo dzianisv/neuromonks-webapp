@@ -130,7 +130,10 @@ if (tg && tg.initData) {
       if (!d || !d.ok) { addMonk("I could not load our conversation. Close me and reopen from the @SuperMonkBot chat with the 'Open monk' button.", "NEUROMONKS"); return; }
       if (d.monkName) customMonkName = d.monkName;
       const label = d.religion && MONKS[d.religion] ? displayName(d.religion).toUpperCase() : "YOUR MONK";
+      (d.messages || []).forEach(m => {
+        if (m.role === 'user') addUser(m.text);
         else addMonk(m.text, m.sender ? m.sender.toUpperCase() : label);
+      });
       if (d.religion && MONKS[d.religion]) {
         applyFaith(d.religion, false, false);
         if (d.intention) document.getElementById('inp').value = d.intention;

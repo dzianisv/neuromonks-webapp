@@ -10,10 +10,7 @@
   body { background: #000; color: #f2f2f2; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; height: 100vh; display: flex; flex-direction: column; }
   #hero { background:#000; padding: 10px 0 2px; text-align:center; cursor:pointer; }
   #hero video { width: min(94vw, 430px); border-radius: 12px; display:block; margin: 0 auto; }
-  #monkline { display:flex; align-items:center; gap:10px; padding: 8px 14px; border-bottom: 1px solid #222; }
-  #monkline img { width: 38px; height: 38px; border-radius: 50%; }
-  #monkline .name { font-weight: 600; font-size: 16px; }
-  #monkline .sub { color:#9a9a9a; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #mname { text-align:center; font-size: 13px; color:#c9c9d1; padding: 8px 0 10px; cursor: pointer; }
     #chat { flex:1; overflow-y:auto; padding: 12px 14px; display:flex; flex-direction:column; gap:14px; }
   .m { max-width: 92%; line-height: 1.45; font-size: 15px; white-space: pre-wrap; }
   .m small { display:block; color:#8a8a8a; font-size: 11.5px; margin-top: 5px; letter-spacing: .04em; }
@@ -27,7 +24,7 @@
 </head>
 <body>
 <div id="hero" title="Tap to change faith"><video src="assets/monk-orthodox.mp4" autoplay muted loop playsinline></video></div>
-<div id="monkline"><img id="avatar" src="assets/monk-main.png" alt=""><div><div class="name" id="mname">Your monk</div><div class="sub" id="msub">Choose a religion below</div></div></div>
+<div id="mname" title="Tap to rename your monk">Father Nikon <span style="color:#8e8ea0;font-size:11px;">✎</span></div>
 <div id="chat"></div>
 <div id="bar"><input id="inp" placeholder="Message the monk…"><button id="go" aria-label="Send">↑</button></div>
 <div id="foot">Tap the monk to change faith · NeuroMonks v1 WebApp — prayers run in the <a href="https://t.me/SuperMonkBot">@SuperMonkBot</a> chat, on schedule.</div>
@@ -66,12 +63,10 @@ function displayName(k) { return customMonkName || MONKS[k].name; }
 function applyFaith(k, greet, persist = true) {
   faith = k;
   const m = MONKS[k];
-  document.getElementById('avatar').src = m.avatar;
   const hv = document.querySelector('#hero video');
   hv.style.filter = '';
   if (!hv.src.endsWith(m.video)) { hv.src = m.video; hv.play().catch(() => {}); }
   document.getElementById('mname').innerHTML = displayName(k) + ' <span style="color:#8e8ea0;font-size:12px;">✎</span>';
-  document.getElementById('msub').textContent = m.label;
   if (greet) addMonk(m.greet, displayName(k).toUpperCase());
   if (persist && tg && tg.initData) {
     fetch("https://neuromonks-bot.vibetech-webagent.workers.dev/api/faith", {

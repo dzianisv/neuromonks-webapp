@@ -78,17 +78,33 @@ Object.keys(MONKS).forEach(k => {
 });
 const startParam = tg && tg.initDataUnsafe ? (tg.initDataUnsafe.start_param || "") : "";
 if (startParam) addMonk("You arrived through a shared monk link (" + startParam + "). Choose the religion above and write what to pray for.", "NEUROMONKS");
-document.getElementById('go').onclick = () => {
+document.getElementById('go').onclick = async () => {
   const v = document.getElementById('inp').value.trim();
   if (!faith) { addMonk("First choose a religion above — then tell me what to pray for.", "NEUROMONKS"); return; }
   if (v) addUser(v);
-  addMonk("I have taken your intention" + (v ? " — “" + v + "”" : "") + ". The prayers run in my Telegram chat, on schedule. Open it and press Start, and I begin.", MONKS[faith].name.toUpperCase());
-  const payload = JSON.stringify({ faith: faith, intention: v });
-  if (tg && tg.sendData && tg.initData) {
-    // Launched from the bot's keyboard button: sendData delivers this to the bot
-    // as a web_app_data message in the chat — the bot registers it and starts praying.
-    try { tg.sendData(payload); return; } catch (e) { /* fall through */ }
+  const monkName = MONKS[faith].name.toUpperCase();
+  if (tg && tg.initData) {
+    // Any in-Telegram launch (menu button or keyboard button): post to the
+    // bot's Worker API with the signed initData. The Worker validates it,
+    // registers the user, and the monk sends the first prayer to the chat.
+    try {
+      const r = await fetch("https://neuromonks-bot.vibetech-webagent.workers.dev/api/pray", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ initData: tg.initData, faith: faith, intention: v })
+      });
+      const d = await r.json();
+      if (d && d.ok) {
+        addMonk("It is done. I have prayed for you" + (v ? " — “" + v + "”" : "") + " — the prayer is also in our chat, and I will keep praying on schedule.", monkName);
+        if (d.prayer) addMonk(d.prayer, monkName);
+        return;
+      }
+    } catch (e) { /* fall through to sendData / deep link */ }
   }
+  if (tg && tg.sendData) {
+    try { tg.sendData(JSON.stringify({ faith: faith, intention: v })); return; } catch (e) { /* fall through */ }
+  }
+  addMonk("I have taken your intention" + (v ? " — “" + v + "”" : "") + ". The prayers run in my Telegram chat, on schedule. Open it and press Start, and I begin.", monkName);
   const url = "https://t.me/SuperMonkBot";
   if (tg) tg.openTelegramLink(url); else window.open(url, "_blank");
 };

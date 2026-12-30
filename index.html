@@ -135,6 +135,7 @@ document.getElementById('go').onclick = async () => {
   const v = document.getElementById('inp').value.trim();
   if (!faith) { addMonk("First choose a religion above — then tell me what to pray for.", "NEUROMONKS"); return; }
   if (v) addUser(v);
+  document.getElementById('inp').value = '';
   const monkName = displayName(faith).toUpperCase();
   if (tg && tg.initData) {
     // Any in-Telegram launch (menu button or keyboard button): post to the

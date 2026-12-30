@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>NeuroMonks — your monk</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #000; color: #f2f2f2; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; height: 100vh; display: flex; flex-direction: column; }
+  #hero { background:#000; padding: 10px 0 2px; text-align:center; }
+  #hero video { width: min(78vw, 340px); border-radius: 12px; display:block; margin: 0 auto; }
+  #monkline { display:flex; align-items:center; gap:10px; padding: 8px 14px; border-bottom: 1px solid #222; }
+  #monkline img { width: 38px; height: 38px; border-radius: 50%; }
+  #monkline .name { font-weight: 600; font-size: 16px; }
+  #monkline .sub { color:#9a9a9a; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #chips { display:flex; gap:6px; padding: 10px 12px 2px; flex-wrap: wrap; }
+  .chip { border:1px solid #3a3a3a; color:#ddd; background:#111; border-radius: 999px; padding: 6px 12px; font-size: 13.5px; cursor: pointer; }
+  .chip.on { background:#f2f2f2; color:#000; border-color:#f2f2f2; font-weight:600; }
+  #chat { flex:1; overflow-y:auto; padding: 12px 14px; display:flex; flex-direction:column; gap:14px; }
+  .m { max-width: 92%; line-height: 1.45; font-size: 15px; white-space: pre-wrap; }
+  .m small { display:block; color:#8a8a8a; font-size: 11.5px; margin-top: 5px; letter-spacing: .04em; }
+  .u { align-self: flex-end; background:#f2f2f2; color:#000; border-radius: 18px; padding: 9px 13px; max-width: 80%; font-size: 15px; }
+  #bar { display:flex; gap:8px; padding: 10px 12px 14px; }
+  #inp { flex:1; background:#1c1c1e; border:1px solid #333; color:#fff; border-radius: 999px; padding: 12px 16px; font-size: 15px; outline: none; }
+  #go { background:#f2f2f2; color:#000; border:none; border-radius: 999px; padding: 0 18px; font-size: 15px; font-weight:600; cursor:pointer; }
+  #foot { text-align:center; color:#666; font-size: 11.5px; padding: 0 12px 10px; }
+  #foot a { color:#9a9a9a; }
+</style>
+</head>
+<body>
+<div id="hero"><video src="assets/monk-loop.mp4" autoplay muted loop playsinline></video></div>
+<div id="monkline"><img id="avatar" src="assets/monk-main.png" alt=""><div><div class="name" id="mname">Your monk</div><div class="sub" id="msub">Choose a religion below</div></div></div>
+<div id="chips"></div>
+<div id="chat"></div>
+<div id="bar"><input id="inp" placeholder="Pray for…"><button id="go">Begin</button></div>
+<div id="foot">NeuroMonks v1 WebApp — the prayers themselves run in the <a href="https://t.me/SuperMonkBot">@SuperMonkBot</a> chat, on schedule.</div>
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+const MONKS = {
+  orthodox: { name: "Father Nikon", avatar: "assets/monk-orthodox.png", times: "4× daily — morning, midday, Vespers, Compline",
+    greet: "Peace be with you. I will pray for you four times a day, and for your health every hour." },
+  muslim: { name: "Sheikh Bilal", avatar: "assets/monk-muslim.png", times: "5× daily — Fajr, Dhuhr, Asr, Maghrib, Isha",
+    greet: "As-salamu alaykum. I will pray for you at the five prayers, and for your health every hour." },
+  jewish: { name: "Rabbi Elior", avatar: "assets/monk-jewish.png", times: "3× daily — Shacharit, Mincha, Maariv",
+    greet: "Shalom. I will pray for you morning, afternoon and evening, and for your health every hour." },
+  buddhist: { name: "Lama Tenzin", avatar: "assets/monk-buddhist.png", times: "2× daily — morning meditation, evening chanting",
+    greet: "I will hold you in meditation morning and evening, and in prayer for your health every hour." },
+  hindu: { name: "Swami Ananda", avatar: "assets/monk-hindu.png", times: "3× daily — Sandhya at dawn, midday, dusk",
+    greet: "Namaste. I will pray for you at the three Sandhya hours, and for your health every hour." }
+};
+let faith = null;
+const chat = document.getElementById('chat');
+function addMonk(text, label) {
+  const d = document.createElement('div'); d.className = 'm';
+  d.textContent = text;
+  if (label) { const s = document.createElement('small'); s.textContent = label; d.appendChild(s); }
+  chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+}
+function addUser(text) {
+  const d = document.createElement('div'); d.className = 'u'; d.textContent = text;
+  chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+}
+const chips = document.getElementById('chips');
+Object.keys(MONKS).forEach(k => {
+  const b = document.createElement('button'); b.className = 'chip'; b.textContent = k[0].toUpperCase() + k.slice(1);
+  b.onclick = () => {
+    faith = k;
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('on')); b.classList.add('on');
+    const m = MONKS[k];
+    document.getElementById('avatar').src = m.avatar;
+    document.getElementById('mname').textContent = m.name;
+    document.getElementById('msub').textContent = m.times + " · next prayers in the bot chat";
+    addMonk(m.greet, m.name.toUpperCase());
+  };
+  chips.appendChild(b);
+});
+const startParam = tg && tg.initDataUnsafe ? (tg.initDataUnsafe.start_param || "") : "";
+if (startParam) addMonk("You arrived through a shared monk link (" + startParam + "). Choose the religion above and write what to pray for.", "NEUROMONKS");
+document.getElementById('go').onclick = () => {
+  const v = document.getElementById('inp').value.trim();
+  if (!faith) { addMonk("First choose a religion above — then tell me what to pray for.", "NEUROMONKS"); return; }
+  if (v) addUser(v);
+  addMonk("I have taken your intention" + (v ? " — “" + v + "”" : "") + ". The prayers run in my Telegram chat, on schedule. Open it and press Start, and I begin.", MONKS[faith].name.toUpperCase());
+  const url = "https://t.me/SuperMonkBot";
+  if (tg) tg.openTelegramLink(url); else window.open(url, "_blank");
+};
+</script>
+</body>
+</html>

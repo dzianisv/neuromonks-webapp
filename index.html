@@ -70,7 +70,7 @@ function applyFaith(k, greet, persist = true) {
   const hv = document.querySelector('#hero video');
   hv.style.filter = '';
   if (!hv.src.endsWith(m.video)) { hv.src = m.video; hv.play().catch(() => {}); }
-  document.getElementById('mname').textContent = displayName(k);
+  document.getElementById('mname').innerHTML = displayName(k) + ' <span style="color:#8e8ea0;font-size:12px;">✎</span>';
   document.getElementById('msub').textContent = m.label;
   if (greet) addMonk(m.greet, displayName(k).toUpperCase());
   if (persist && tg && tg.initData) {
@@ -88,6 +88,35 @@ document.getElementById('hero').onclick = () => {
   const next = FAITHS[(FAITHS.indexOf(faith) + 1) % FAITHS.length];
   applyFaith(next, true);
 };
+const mnameEl = document.getElementById('mname');
+mnameEl.style.cursor = 'pointer';
+mnameEl.onclick = () => {
+  if (mnameEl.dataset.editing) return;
+  mnameEl.dataset.editing = '1';
+  const cur = displayName(faith);
+  const inp = document.createElement('input');
+  inp.value = cur; inp.maxLength = 30;
+  inp.style.cssText = 'font:inherit;font-weight:600;background:#111;color:#fff;border:1px solid #444;border-radius:6px;padding:2px 6px;width:150px;';
+  mnameEl.textContent = ''; mnameEl.appendChild(inp); inp.focus(); inp.select();
+  const done = (save) => {
+    delete mnameEl.dataset.editing;
+    const v = inp.value.trim();
+    if (save && v.length >= 2) {
+      customMonkName = v;
+      if (tg && tg.initData) {
+        fetch("https://neuromonks-bot.vibetech-webagent.workers.dev/api/name", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ initData: tg.initData, name: v })
+        }).catch(() => {});
+      }
+    }
+    mnameEl.innerHTML = displayName(faith) + ' <span style="color:#8e8ea0;font-size:12px;">✎</span>';
+  };
+  inp.onkeydown = (e) => { if (e.key === 'Enter') done(true); if (e.key === 'Escape') done(false); };
+  inp.onblur = () => done(true);
+  inp.onclick = (e) => e.stopPropagation();
+};
+
 // Shared context: the bot chat and this WebApp read the same history from
 // the Worker (D1). On open, load the state and render the same conversation.
 if (tg && tg.initData) {

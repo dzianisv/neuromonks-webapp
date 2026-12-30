@@ -20,10 +20,14 @@
   #go { background:#f2f2f2; color:#000; border:none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; font-weight:700; cursor:pointer; flex: 0 0 auto; }
   #foot { text-align:center; color:#666; font-size: 11.5px; padding: 0 12px 10px; }
   #foot a { color:#9a9a9a; }
+#loading { display:flex; flex-direction:column; align-items:center; gap:10px; padding:26px 0 6px; color:#9a958c; font-size:13px; }
+#loading .spin { width:26px; height:26px; border-radius:50%; border:3px solid #33302b; border-top-color:#e8b64c; animation:nmspin 0.9s linear infinite; }
+@keyframes nmspin { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
 <div id="hero" title="Tap to change faith"><video src="assets/monk-orthodox.mp4" autoplay muted loop playsinline></video></div>
+<div id="loading"><div class="spin"></div><div>Loading our conversation…</div></div>
 <div id="mname" title="Tap to rename your monk">Father Nikon <span style="color:#8e8ea0;font-size:11px;">✎</span></div>
 <div id="chat"></div>
 <div id="bar"><input id="inp" placeholder="Message the monk…"><button id="go" aria-label="Send">↑</button></div>
@@ -53,6 +57,7 @@ function addMonk(text, label) {
   if (label) { const s = document.createElement('small'); s.textContent = label; d.appendChild(s); }
   chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
 }
+function hideLoading() { const l = document.getElementById('loading'); if (l) l.remove(); }
 function addUser(text) {
   const d = document.createElement('div'); d.className = 'u'; d.textContent = text;
   chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
@@ -98,7 +103,7 @@ mnameEl.onclick = () => {
     const v = inp.value.trim();
     if (save && v.length >= 2) {
       customMonkName = v;
-if (!tg || !tg.initData) {
+if (!tg || !tg.initData) { hideLoading();
   addMonk("I can't see who you are in this browser. Open me from the @SuperMonkBot chat — the 'Open monk' button — and your name and our whole conversation will be here.", "NEUROMONKS");
 }
       if (tg && tg.initData) {
@@ -121,6 +126,7 @@ if (tg && tg.initData) {
   fetch("https://neuromonks-bot.vibetech-webagent.workers.dev/api/state?initData=" + encodeURIComponent(tg.initData))
     .then(r => r.json())
     .then(d => {
+      hideLoading();
       if (!d || !d.ok) { addMonk("I could not load our conversation. Close me and reopen from the @SuperMonkBot chat with the 'Open monk' button.", "NEUROMONKS"); return; }
       if (d.monkName) customMonkName = d.monkName;
       const label = d.religion && MONKS[d.religion] ? displayName(d.religion).toUpperCase() : "YOUR MONK";
@@ -130,7 +136,7 @@ if (tg && tg.initData) {
         if (d.intention) document.getElementById('inp').value = d.intention;
       }
     })
-    .catch(() => {});
+    .catch(() => { hideLoading(); addMonk("I could not load our conversation. Close me and reopen from the @SuperMonkBot chat with the 'Open monk' button.", "NEUROMONKS"); });
 }
 const startParam = tg && tg.initDataUnsafe ? (tg.initDataUnsafe.start_param || "") : "";
 if (startParam) addMonk("You arrived through a shared monk link (" + startParam + "). Choose the religion above and write what to pray for.", "NEUROMONKS");

@@ -8,34 +8,32 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: #000; color: #f2f2f2; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; height: 100vh; display: flex; flex-direction: column; }
-  #hero { background:#000; padding: 10px 0 2px; text-align:center; }
-  #hero video { width: min(78vw, 340px); border-radius: 12px; display:block; margin: 0 auto; }
+  #hero { background:#000; padding: 10px 0 2px; text-align:center; cursor:pointer; }
+  #hero video { width: min(94vw, 430px); border-radius: 12px; display:block; margin: 0 auto; }
   #monkline { display:flex; align-items:center; gap:10px; padding: 8px 14px; border-bottom: 1px solid #222; }
   #monkline img { width: 38px; height: 38px; border-radius: 50%; }
   #monkline .name { font-weight: 600; font-size: 16px; }
   #monkline .sub { color:#9a9a9a; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #chips { display:flex; gap:6px; padding: 10px 12px 2px; flex-wrap: wrap; }
-  .chip { border:1px solid #3a3a3a; color:#ddd; background:#111; border-radius: 999px; padding: 6px 12px; font-size: 13.5px; cursor: pointer; }
-  .chip.on { background:#f2f2f2; color:#000; border-color:#f2f2f2; font-weight:600; }
-  #chat { flex:1; overflow-y:auto; padding: 12px 14px; display:flex; flex-direction:column; gap:14px; }
+    #chat { flex:1; overflow-y:auto; padding: 12px 14px; display:flex; flex-direction:column; gap:14px; }
   .m { max-width: 92%; line-height: 1.45; font-size: 15px; white-space: pre-wrap; }
   .m small { display:block; color:#8a8a8a; font-size: 11.5px; margin-top: 5px; letter-spacing: .04em; }
   .u { align-self: flex-end; background:#f2f2f2; color:#000; border-radius: 18px; padding: 9px 13px; max-width: 80%; font-size: 15px; }
   #bar { display:flex; gap:8px; padding: 10px 12px 14px; }
   #inp { flex:1; background:#1c1c1e; border:1px solid #333; color:#fff; border-radius: 999px; padding: 12px 16px; font-size: 15px; outline: none; }
-  #go { background:#f2f2f2; color:#000; border:none; border-radius: 999px; padding: 0 18px; font-size: 15px; font-weight:600; cursor:pointer; }
+  #go { background:#f2f2f2; color:#000; border:none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; font-weight:700; cursor:pointer; flex: 0 0 auto; }
   #foot { text-align:center; color:#666; font-size: 11.5px; padding: 0 12px 10px; }
   #foot a { color:#9a9a9a; }
 </style>
 </head>
 <body>
-<div id="hero"><video src="assets/monk-loop.mp4" autoplay muted loop playsinline></video></div>
+<div id="hero" title="Tap to change faith"><video src="assets/monk-loop.mp4" autoplay muted loop playsinline></video></div>
 <div id="monkline"><img id="avatar" src="assets/monk-main.png" alt=""><div><div class="name" id="mname">Your monk</div><div class="sub" id="msub">Choose a religion below</div></div></div>
-<div id="chips"></div>
 <div id="chat"></div>
-<div id="bar"><input id="inp" placeholder="Pray for…"><button id="go">Begin</button></div>
-<div id="foot">NeuroMonks v1 WebApp — the prayers themselves run in the <a href="https://t.me/SuperMonkBot">@SuperMonkBot</a> chat, on schedule.</div>
+<div id="bar"><input id="inp" placeholder="Message the monk…"><button id="go" aria-label="Send">↑</button></div>
+<div id="foot">Tap the monk to change faith · NeuroMonks v1 WebApp — prayers run in the <a href="https://t.me/SuperMonkBot">@SuperMonkBot</a> chat, on schedule.</div>
 <script>
+const heroVideo = document.querySelector('#hero video');
+if (heroVideo) { heroVideo.addEventListener('ended', () => { heroVideo.currentTime = 0; heroVideo.play().catch(() => {}); }); }
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
 const MONKS = {
@@ -50,7 +48,7 @@ const MONKS = {
   hindu: { name: "Swami Ananda", avatar: "assets/monk-hindu.png", tint: "hue-rotate(-58deg) saturate(1.6)", times: "3× daily — Sandhya at dawn, midday, dusk",
     greet: "Namaste. I will pray for you at the three Sandhya hours, and for your health every hour." }
 };
-let faith = null;
+let faith = 'orthodox';
 const chat = document.getElementById('chat');
 function addMonk(text, label) {
   const d = document.createElement('div'); d.className = 'm';
@@ -62,21 +60,30 @@ function addUser(text) {
   const d = document.createElement('div'); d.className = 'u'; d.textContent = text;
   chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
 }
-const chips = document.getElementById('chips');
-Object.keys(MONKS).forEach(k => {
-  const b = document.createElement('button'); b.className = 'chip'; b.textContent = k[0].toUpperCase() + k.slice(1);
-  b.onclick = () => {
-    faith = k;
-    document.querySelectorAll('.chip').forEach(c => c.classList.remove('on')); b.classList.add('on');
-    const m = MONKS[k];
-    document.getElementById('avatar').src = m.avatar;
-    document.querySelector('#hero video').style.filter = m.tint || '';
-    document.getElementById('mname').textContent = m.name;
-    document.getElementById('msub').textContent = m.times + " · next prayers in the bot chat";
-    addMonk(m.greet, m.name.toUpperCase());
-  };
-  chips.appendChild(b);
-});
+const FAITHS = Object.keys(MONKS);
+function applyFaith(k, greet, persist = true) {
+  faith = k;
+  const m = MONKS[k];
+  document.getElementById('avatar').src = m.avatar;
+  document.querySelector('#hero video').style.filter = m.tint || '';
+  document.getElementById('mname').textContent = m.name;
+  document.getElementById('msub').textContent = m.times + " · next prayers in the bot chat";
+  if (greet) addMonk(m.greet, m.name.toUpperCase());
+  if (persist && tg && tg.initData) {
+    fetch("https://neuromonks-bot.vibetech-webagent.workers.dev/api/faith", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ initData: tg.initData, faith: k })
+    }).catch(() => {});
+  }
+}
+// Religion changes ONLY by tapping the monk animation: each tap cycles to
+// the next faith. No religion list is shown.
+applyFaith('orthodox', false, false);
+document.getElementById('hero').onclick = () => {
+  const next = FAITHS[(FAITHS.indexOf(faith) + 1) % FAITHS.length];
+  applyFaith(next, true);
+};
 // Shared context: the bot chat and this WebApp read the same history from
 // the Worker (D1). On open, load the state and render the same conversation.
 if (tg && tg.initData) {
@@ -87,13 +94,7 @@ if (tg && tg.initData) {
       const label = d.religion && MONKS[d.religion] ? MONKS[d.religion].name.toUpperCase() : "YOUR MONK";
       (d.messages || []).forEach(m => { if (m.role === "user") addUser(m.text); else addMonk(m.text, label); });
       if (d.religion && MONKS[d.religion]) {
-        faith = d.religion;
-        document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.textContent.toLowerCase() === d.religion));
-        const m = MONKS[d.religion];
-        document.getElementById('avatar').src = m.avatar;
-        document.querySelector('#hero video').style.filter = m.tint || '';
-        document.getElementById('mname').textContent = m.name;
-        document.getElementById('msub').textContent = m.times + " · next prayers in the bot chat";
+        applyFaith(d.religion, false, false);
         if (d.intention) document.getElementById('inp').value = d.intention;
       }
     })

@@ -121,7 +121,7 @@ if (tg && tg.initData) {
       if (!d || !d.ok) return;
       if (d.monkName) customMonkName = d.monkName;
       const label = d.religion && MONKS[d.religion] ? displayName(d.religion).toUpperCase() : "YOUR MONK";
-      (d.messages || []).forEach(m => { if (m.role === "user") addUser(m.text); else addMonk(m.text, label); });
+        else addMonk(m.text, m.sender ? m.sender.toUpperCase() : label);
       if (d.religion && MONKS[d.religion]) {
         applyFaith(d.religion, false, false);
         if (d.intention) document.getElementById('inp').value = d.intention;
@@ -137,6 +137,10 @@ document.getElementById('go').onclick = async () => {
   if (v) addUser(v);
   document.getElementById('inp').value = '';
   const monkName = displayName(faith).toUpperCase();
+  const typing = document.createElement('div');
+  typing.className = 'msg monk'; typing.innerHTML = '<span style="opacity:.55">…</span>';
+  document.getElementById('feed').appendChild(typing);
+  window.scrollTo(0, document.body.scrollHeight);
   if (tg && tg.initData) {
     // Any in-Telegram launch (menu button or keyboard button): post to the
     // bot's Worker API with the signed initData. The Worker validates it,
@@ -148,17 +152,19 @@ document.getElementById('go').onclick = async () => {
         body: JSON.stringify({ initData: tg.initData, faith: faith, intention: v })
       });
       const d = await r.json();
+      typing.remove();
       if (d && d.ok) {
         if (d.chat) { addMonk(d.chat, monkName); return; }
         addMonk("It is done. I have prayed for you" + (v ? " — “" + v + "”" : "") + " — the prayer is also in our chat, and I will keep praying on schedule.", monkName);
         if (d.prayer) addMonk(d.prayer, monkName);
         return;
       }
-    } catch (e) { /* fall through to sendData / deep link */ }
+    } catch (e) { typing.remove(); addMonk("I am silent right now — the connection failed. Please try again in a moment.", monkName); return; }
   }
   if (tg && tg.sendData) {
     try { tg.sendData(JSON.stringify({ faith: faith, intention: v })); return; } catch (e) { /* fall through */ }
   }
+  typing.remove();
   addMonk("I have taken your intention" + (v ? " — “" + v + "”" : "") + ". The prayers run in my Telegram chat, on schedule. Open it and press Start, and I begin.", monkName);
   const url = "https://t.me/SuperMonkBot";
   if (tg) tg.openTelegramLink(url); else window.open(url, "_blank");

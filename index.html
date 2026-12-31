@@ -166,7 +166,12 @@ function mdHtml(text) {
 // textContent for fixed app strings (plain=true) or as the safe fallback.
 function fillAgentText(el, text, plain) {
   const html = plain ? null : mdHtml(text);
-  if (html !== null) { el.className = 'md'; el.innerHTML = html; }
+  if (html !== null) {
+    el.className = 'md'; el.innerHTML = html;
+    // An image the model itself emitted can still fail to load; never
+    // let it sit in the bubble as a broken icon.
+    el.querySelectorAll('img').forEach(img => { img.onerror = () => img.remove(); });
+  }
   else { el.className = 'plain'; el.textContent = text || ''; }
   return el;
 }

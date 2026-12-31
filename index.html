@@ -16,15 +16,39 @@
   .m { max-width: 92%; line-height: 1.45; font-size: 15px; white-space: pre-wrap; align-self: flex-start; }
   .u { align-self: flex-end; background:#f2f2f2; color:#000; border-radius: 18px; padding: 9px 13px; max-width: 80%; font-size: 15px; white-space: pre-wrap; }
   .err { color:#ff9c9c; cursor:pointer; }
-  .att { display:block; max-width:220px; width:100%; border-radius:12px; margin-bottom:6px; }
+  /* Rendered Markdown inside agent bubbles (marked → DOMPurify → HTML).
+     Plain (fixed-string) bubbles keep the .m pre-wrap behavior; the .md
+     container normalizes whitespace and styles the generated elements. */
+  .m .md { white-space: normal; }
+  .m .md p { margin: 0 0 8px; }
+  .m .md > :last-child { margin-bottom: 0; }
+  .m .md ul, .m .md ol { padding-left: 20px; margin: 0 0 8px; }
+  .m .md li { margin: 2px 0; }
+  .m .md li > p { margin: 0; }
+  .m .md code { background:#26262b; border:1px solid #3a3a41; border-radius:5px; padding:1px 5px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size:13px; }
+  .m .md pre { background:#1c1c1e; border:1px solid #3a3a41; border-radius:10px; padding:9px 11px; overflow-x:auto; margin:0 0 8px; }
+  .m .md pre code { background:none; border:none; padding:0; white-space:pre; }
+  .m .md a { color:#e8b64c; text-decoration:underline; }
+  .m .md blockquote { border-left:3px solid #3a3a41; padding-left:10px; margin:0 0 8px; color:#c9c9d1; }
+  .m .md h1, .m .md h2, .m .md h3, .m .md h4, .m .md h5, .m .md h6 { font-size:15px; font-weight:700; margin:0 0 6px; }
+  .m .md hr { border:none; border-top:1px solid #3a3a41; margin:8px 0; }
+  .m .md table { border-collapse:collapse; margin:0 0 8px; font-size:14px; }
+  .m .md th, .m .md td { border:1px solid #3a3a41; padding:4px 8px; }
+  .m .md img { max-width:100%; border-radius:12px; }
+  /* A message's attachments live in one wrapping row: photos share the
+     row (two at ~48% each), a lone photo caps at 220px, cards are never
+     cropped (height auto, no object-fit), chips sit inline. */
+  .atts { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px; align-items:flex-start; }
+  .atts .att { flex:1 1 110px; min-width:0; width:100%; max-width:220px; height:auto; border-radius:12px; display:block; }
+  .atts .chip { flex:0 1 auto; min-width:0; margin-bottom:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .chip { display:inline-block; background:#26262b; color:#e8e8ee; border:1px solid #3a3a41; border-radius:10px; padding:7px 11px; font-size:13px; margin-bottom:6px; }
   .u .chip { background:#e4e4e8; color:#111; border-color:#cfcfd6; }
   #attach { background:transparent; color:#c9c9d1; border:none; width:40px; height:44px; cursor:pointer; flex:0 0 auto; padding:10px; }
   #attach svg { width:22px; height:22px; display:block; }
-  #staged { display:none; align-items:center; flex-wrap:wrap; gap:8px; padding:6px 14px 0; color:#c9c9d1; font-size:13px; }
-  #staged .chip { display:flex; align-items:center; gap:6px; background:#26262b; border:1px solid #3a3a41; border-radius:10px; padding:3px 8px 3px 3px; max-width:200px; }
+  #staged { display:none; flex-direction:row; align-items:flex-start; flex-wrap:wrap; gap:8px; padding:6px 14px 0; color:#c9c9d1; font-size:13px; }
+  #staged .chip { display:flex; flex:0 1 auto; min-width:0; align-items:center; gap:6px; background:#26262b; border:1px solid #3a3a41; border-radius:10px; padding:3px 8px 3px 3px; max-width:calc(50% - 4px); margin-bottom:0; }
   #staged .chip img { width:32px; height:32px; object-fit:cover; border-radius:7px; }
-  #staged .chip span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #staged .chip span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   #staged .chip button { background:transparent; color:#fff; border:none; border-radius:50%; width:20px; height:20px; cursor:pointer; line-height:1; flex:0 0 auto; }
   #bar { display:flex; gap:8px; padding: 10px 12px 14px; }
   #inp { flex:1; background:#1c1c1e; border:1px solid #333; color:#fff; border-radius: 999px; padding: 12px 16px; font-size: 15px; outline: none; }
@@ -54,6 +78,13 @@
 <div id="bar"><button id="attach" aria-label="Attach a file" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l8.57-8.57A4 4 0 1118 8.84l-8.59 8.57a2 2 0 01-2.83-2.83l8.49-8.48"/></svg></button><input id="inp"><button id="go" aria-label="Send">↑</button></div>
 <input type="file" id="file" multiple style="display:none">
 <div id="foot"></div>
+<!-- Vendored Markdown pipeline (no runtime CDN): marked renders agent
+     Markdown to HTML, DOMPurify sanitizes it. Classic scripts placed
+     immediately before the main script so both globals exist before any
+     shell code runs (deferred scripts would execute after this inline
+     script, which runs during parsing). -->
+<script src="assets/marked.min.js"></script>
+<script src="assets/purify.min.js"></script>
 <script>
 // ─── Generic agent WebApp shell ─────────────────────────────────────────
 // Everything app-specific comes from agent.config.js (window.AGENT_CONFIG):
@@ -88,27 +119,56 @@ function mediaUrl(mid) { return API + "/api/media?initData=" + encodeURIComponen
 function renderMedia(d, media) {
   if (!media) return;
   const refs = Array.isArray(media) ? media : [media];
+  const wrap = document.createElement('div'); wrap.className = 'atts';
   for (const ref of refs) {
     if (!ref || !ref.mediaId) continue;
     if (ref.kind === 'photo') {
       const img = document.createElement('img'); img.className = 'att'; img.alt = ref.name || 'photo';
+      // A failed image (missing asset, Pages SPA fallback returning HTML,
+      // network) must never show as a broken icon: swap it for a labeled
+      // chip in the document-chip style. Handler is set before src.
+      img.onerror = () => {
+        const chip = document.createElement('span'); chip.className = 'chip';
+        chip.textContent = ref.name || 'photo';
+        img.replaceWith(chip);
+      };
       // App-asset refs (assets/…) are served by this same Pages site, so
       // they render directly; user uploads go through /api/media.
       img.src = ref.mediaId.startsWith('assets/') ? ref.mediaId : mediaUrl(ref.mediaId);
-      d.appendChild(img);
+      wrap.appendChild(img);
     } else {
       const chip = document.createElement('span'); chip.className = 'chip'; chip.textContent = ref.name || 'file';
-      d.appendChild(chip);
+      wrap.appendChild(chip);
     }
   }
+  if (wrap.childNodes.length) d.appendChild(wrap);
 }
-// Insert a reply's media at the top of an already-streamed bubble
-// (its content so far is a single text node).
+// Insert a reply's media at the top of an already-streamed bubble: the
+// media row (.atts) goes before the bubble's text container (.md/.plain),
+// so re-rendering the text never wipes the media.
 function prependMedia(el, media) {
   if (!media) return;
   const tmp = document.createElement('div');
   renderMedia(tmp, media);
   while (tmp.firstChild) el.insertBefore(tmp.firstChild, el.firstChild);
+}
+// Agent-authored text is Markdown. Render it with the vendored marked and
+// sanitize with DOMPurify before it touches the DOM — model output is
+// untrusted. Returns null when the libs failed to load, so callers fall
+// back to plain text instead of injecting anything.
+function mdHtml(text) {
+  if (window.marked && window.DOMPurify && typeof window.DOMPurify.sanitize === 'function') {
+    return DOMPurify.sanitize(marked.parse(String(text || ''), { breaks: true }));
+  }
+  return null;
+}
+// Fill a bubble's text container: Markdown HTML for agent text, plain
+// textContent for fixed app strings (plain=true) or as the safe fallback.
+function fillAgentText(el, text, plain) {
+  const html = plain ? null : mdHtml(text);
+  if (html !== null) { el.className = 'md'; el.innerHTML = html; }
+  else { el.className = 'plain'; el.textContent = text || ''; }
+  return el;
 }
 function addUser(text, media) {
   const d = document.createElement('div'); d.className = 'u';
@@ -116,10 +176,13 @@ function addUser(text, media) {
   if (text) { const s = document.createElement('span'); s.textContent = text; d.appendChild(s); }
   chat.appendChild(d); scrollDown(); return d;
 }
-function addAgent(text, media) {
+function addAgent(text, media, plain) {
   const d = document.createElement('div'); d.className = 'm';
   renderMedia(d, media);
-  const s = document.createElement('span'); s.textContent = text; d.appendChild(s);
+  const t = document.createElement('div');
+  fillAgentText(t, text, plain);
+  d.appendChild(t);
+  d._txt = t;
   chat.appendChild(d); scrollDown(); return d;
 }
 function hideLoading() { const l = document.getElementById('loading'); if (l) l.remove(); }
@@ -131,7 +194,7 @@ function applyPersona(id, greet, persist = true) {
   const p = byId[id];
   if (!heroVideo.src.endsWith(p.animation)) { heroVideo.src = p.animation; heroVideo.play().catch(() => {}); }
   document.getElementById('mname').innerHTML = displayName() + ' <span style="color:#8e8ea0;font-size:12px;">✎</span>';
-  if (greet && p.greet) addAgent(p.greet);
+  if (greet && p.greet) addAgent(p.greet, null, true);
   if (persist && tg && tg.initData) {
     fetch(API + "/api/faith", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -177,20 +240,20 @@ mnameEl.onclick = () => {
 // Shared context: the bot chat and this WebApp read the same history.
 if (!tg || !tg.initData) {
   hideLoading();
-  addAgent(CFG.noIdentity || 'Open me from the bot chat.');
+  addAgent(CFG.noIdentity || 'Open me from the bot chat.', null, true);
 } else {
   fetch(API + "/api/state?initData=" + encodeURIComponent(tg.initData))
     .then(r => r.json())
     .then(d => {
       hideLoading();
-      if (!d || !d.ok) { addAgent(CFG.loadError || 'Could not load our conversation.'); return; }
+      if (!d || !d.ok) { addAgent(CFG.loadError || 'Could not load our conversation.', null, true); return; }
       if (d.monkName) customName = d.monkName;
       if (Array.isArray(d.profiles) && d.profiles.length) { PERSONAS = d.profiles; rebuildIndex(); }
       (d.messages || []).forEach(m => { if (m.role === 'user') addUser(m.text, m.media); else addAgent(m.text, m.media); });
       const p = d.religion || d.persona;
       if (p && byId[p]) applyPersona(p, false, false);
     })
-    .catch(() => { hideLoading(); addAgent(CFG.loadError || 'Could not load our conversation.'); });
+    .catch(() => { hideLoading(); addAgent(CFG.loadError || 'Could not load our conversation.', null, true); });
 }
 
 // ─── Sending, with streaming ────────────────────────────────────────────
@@ -231,8 +294,11 @@ async function sendViaStream(v, typing, live, media) {
       let data = null;
       try { data = JSON.parse(dataLine); } catch (e) { continue; }
       if (ev === 'delta' && data.text) {
-        if (!live.el) { typing.remove(); live.el = addAgent(''); }
-        live.el.textContent += data.text; scrollDown();
+        // While streaming, the bubble shows the raw text as plain text;
+        // the final event re-renders it as sanitized Markdown HTML.
+        if (!live.el) { typing.remove(); live.el = addAgent(''); live.el._txt.className = 'plain'; }
+        live.raw += data.text;
+        live.el._txt.textContent = live.raw; scrollDown();
       } else if (ev === 'final') {
         final = data;
       } else if (ev === 'error') {
@@ -248,25 +314,25 @@ async function sendMessage(v, media) {
   const go = document.getElementById('go');
   go.disabled = true;
   const typing = makeTyping();
-  const live = { el: null };
+  const live = { el: null, raw: '' };
   const finishWith = (d) => {
     typing._clearSlow && typing._clearSlow();
     typing.remove();
     if (d && d.ok) {
       if (d.chat) {
-        if (live.el) { live.el.textContent = d.chat; prependMedia(live.el, d.media); }
+        if (live.el) { fillAgentText(live.el._txt, d.chat); prependMedia(live.el, d.media); scrollDown(); }
         else addAgent(d.chat, d.media);
         return;
       }
       if (d.prayer) {
         if (live.el) live.el.remove();
-        addAgent((CFG.prayerDone || 'It is done.') + (v ? ' — “' + v + '”' : ''));
+        addAgent((CFG.prayerDone || 'It is done.') + (v ? ' — “' + v + '”' : ''), null, true);
         addAgent(d.prayer, d.media);
         return;
       }
     }
     if (live.el) live.el.remove();
-    const err = addAgent(CFG.sendError || 'The connection failed. Tap to retry.');
+    const err = addAgent(CFG.sendError || 'The connection failed. Tap to retry.', null, true);
     err.classList.add('err');
     err.onclick = () => { err.remove(); sendMessage(v, media); };
   };
@@ -302,8 +368,8 @@ const fileEl = document.getElementById('file');
 const stagedEl = document.getElementById('staged');
 if (CFG.attachments) attachBtn.style.display = '';
 attachBtn.onclick = () => {
-  if (!tg || !tg.initData) { addAgent(CFG.noIdentity); return; }
-  if (staged.length >= MAX_ATTACH) { addAgent('Up to ' + MAX_ATTACH + ' files per message.'); return; }
+  if (!tg || !tg.initData) { addAgent(CFG.noIdentity, null, true); return; }
+  if (staged.length >= MAX_ATTACH) { addAgent('Up to ' + MAX_ATTACH + ' files per message.', null, true); return; }
   fileEl.click();
 };
 function renderStaged() {
@@ -337,8 +403,8 @@ fileEl.onchange = async () => {
   attachBtn.style.opacity = '.4';
   try {
     for (const f of files) {
-      if (staged.length >= MAX_ATTACH) { addAgent('Up to ' + MAX_ATTACH + ' files per message — the rest were skipped.'); break; }
-      if (f.size > 10 * 1024 * 1024) { addAgent('“' + f.name + '” is too large — 10 MB at most.'); continue; }
+      if (staged.length >= MAX_ATTACH) { addAgent('Up to ' + MAX_ATTACH + ' files per message — the rest were skipped.', null, true); break; }
+      if (f.size > 10 * 1024 * 1024) { addAgent('“' + f.name + '” is too large — 10 MB at most.', null, true); continue; }
       const fd = new FormData();
       fd.append('initData', tg.initData);
       fd.append('file', f, f.name);
@@ -349,7 +415,7 @@ fileEl.onchange = async () => {
       renderStaged();
     }
   } catch (e) {
-    addAgent(CFG.sendError || 'The upload failed. Tap to retry.').classList.add('err');
+    addAgent(CFG.sendError || 'The upload failed. Tap to retry.', null, true).classList.add('err');
   } finally { attachBtn.style.opacity = ''; }
 };
 document.getElementById('go').onclick = () => {

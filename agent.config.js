@@ -6,6 +6,7 @@
 window.AGENT_CONFIG = {
   apiBase: "https://neuromonks-bot.vibetech-webagent.workers.dev",
   botUsername: "SuperMonkBot",
+  attachments: true,
   title: "Monk",
   placeholder: "Message the monk…",
   loadingText: "Loading our conversation…",

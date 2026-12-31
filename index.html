@@ -48,7 +48,7 @@
 // personas (id, name, animation), API base, bot username and strings.
 // The shell talks to the framework Worker's Mini App API:
 //   GET  /api/state            shared history + dossier
-//   POST /api/pray/stream      SSE: delta events, then a final result
+//   POST /api/chat/stream      SSE: delta events, then a final result
 //   POST /api/pray             the same, non-streamed (fallback)
 //   POST /api/faith            persona switch (tap the animation)
 //   POST /api/name             rename (tap the name)
@@ -165,7 +165,7 @@ function makeTyping() {
 }
 
 async function sendViaStream(v, typing, live) {
-  const r = await fetch(API + "/api/pray/stream", {
+  const r = await fetch(API + "/api/chat/stream", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ initData: tg.initData, faith: persona, intention: v })
   });
@@ -232,7 +232,7 @@ async function sendMessage(v) {
       try { d = await sendViaStream(v, typing, live); }
       catch (e) { d = null; }
       if (!d) {
-        const r = await fetch(API + "/api/pray", {
+        const r = await fetch(API + "/api/chat", {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ initData: tg.initData, faith: persona, intention: v })
         });

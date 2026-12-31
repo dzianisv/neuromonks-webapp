@@ -62,8 +62,9 @@ document.getElementById('loadingText').textContent = CFG.loadingText || 'Loading
 document.getElementById('inp').placeholder = CFG.placeholder || 'Message…';
 document.getElementById('foot').innerHTML = CFG.footerHtml || '';
 
-const PERSONAS = CFG.personas || [];
-const byId = Object.fromEntries(PERSONAS.map(p => [p.id, p]));
+let PERSONAS = CFG.profiles || CFG.personas || [];
+let byId = Object.fromEntries(PERSONAS.map(p => [p.id, p]));
+function rebuildIndex() { byId = Object.fromEntries(PERSONAS.map(p => [p.id, p])); }
 let persona = CFG.defaultPersona || (PERSONAS[0] && PERSONAS[0].id) || '';
 let customName = '';
 const chat = document.getElementById('chat');
@@ -142,6 +143,7 @@ if (!tg || !tg.initData) {
       hideLoading();
       if (!d || !d.ok) { addAgent(CFG.loadError || 'Could not load our conversation.'); return; }
       if (d.monkName) customName = d.monkName;
+      if (Array.isArray(d.profiles) && d.profiles.length) { PERSONAS = d.profiles; rebuildIndex(); }
       (d.messages || []).forEach(m => { if (m.role === 'user') addUser(m.text); else addAgent(m.text); });
       const p = d.religion || d.persona;
       if (p && byId[p]) applyPersona(p, false, false);
